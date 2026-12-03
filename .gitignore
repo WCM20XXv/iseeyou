@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+
+# UCF101 footage and everything derived from it (videos, frames, pose tracks,
+# index, alignment report) are for local training/tuning only. Never commit them.
+# Regenerate locally with scripts/prepare-dataset.py.
+dist/dataset/
+*.avi
+*.mp4
+*.mov
+scripts/dataset-review.json
