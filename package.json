@@ -5,7 +5,7 @@
   "scripts": {
     "build": "esbuild src/app.tsx --bundle --minify --outfile=dist/app.js",
     "dev": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist",
-    "test": "esbuild tests/jump-analysis.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/jump-analysis-test.mjs && node node_modules/.cache/jump-analysis-test.mjs"
+    "test": "esbuild tests/jump-analysis.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/jump-analysis-test.mjs && node node_modules/.cache/jump-analysis-test.mjs && esbuild tests/body-checks.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/body-checks-test.mjs && node node_modules/.cache/body-checks-test.mjs"
   },
   "dependencies": {
     "react": "19.3.0",

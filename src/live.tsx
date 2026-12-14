@@ -225,7 +225,7 @@ export function LiveCapture({ initialSlot, onRecordingChange, onSave }: {
         }
         const extension = capture.mimeType.includes('mp4') ? 'mp4' : 'webm';
         const file = new File(chunks, 'Camera jump ' + (slot + 1) + '.' + extension, { type: capture.mimeType });
-        onSave(file, slot, Math.min(20, duration));
+        onSave(file, slot, Math.min(45, duration));
       };
       capture.start();
       startTime = performance.now();

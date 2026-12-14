@@ -248,3 +248,24 @@ dialog p{margin:8px 0}
 .jump-set td button{font-size:.76rem;padding:5px 9px}
 .jump-set td,.jump-set th{white-space:nowrap}
 @media(max-width:560px){.jump-set th:nth-child(5),.jump-set td:nth-child(5){display:none}.jump-set th,.jump-set td{padding:8px 4px}}
+.seg{flex-wrap:wrap}
+.body-check{max-width:1010px}
+.body-setup{display:flex;flex-wrap:wrap;gap:12px;align-items:end;padding:14px 17px;border-bottom:1px solid var(--line);background:#f6f8f3}
+.body-setup label{display:grid;gap:5px;font-size:.79rem;font-weight:650}
+.body-setup input{border:1px solid var(--line);border-radius:7px;background:white;padding:8px;min-width:140px}
+.body-how{font-size:.84rem;line-height:1.5;color:var(--muted);margin:0;padding:12px 17px;max-width:90ch}
+.mirror{transform:scaleX(-1)}
+.countdown{position:absolute;inset:auto 0 12%;z-index:2;text-align:center;font-size:1.6rem;font-weight:750;color:white;text-shadow:0 1px 4px #000}
+.import-video{position:relative;overflow:hidden;display:inline-block;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:.84rem;font-weight:620;background:var(--white);cursor:pointer}
+.import-video input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.import-video:focus-within{outline:3px solid #347e60;outline-offset:3px}
+.body-layout{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+.pose-sketch{max-width:240px;width:100%;height:auto;border-radius:8px}
+.body-findings{list-style:none;margin:12px 0;padding:0;display:grid;gap:10px}
+.body-findings li{border:1px solid var(--line);border-radius:6px;padding:11px 13px;display:grid;gap:5px;font-size:.84rem;line-height:1.45}
+.body-findings li.fix{border-color:#e0a55a;background:#fff8ec}
+.body-findings li button{justify-self:start;font-size:.77rem}
+.body-result small{display:block;font-size:.7rem;font-weight:500;color:var(--muted)}
+.body-actions{padding:12px 0 0}
+.body-history{border-top:1px solid var(--line)}
+@media(max-width:680px){.body-layout{grid-template-columns:minmax(0,1fr)}.pose-sketch{max-width:180px}}
