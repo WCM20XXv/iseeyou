@@ -73,5 +73,16 @@ MediaPipe's general object detector was tried first and found no ball in the UCF
 
 Clips can now be up to 45 seconds, and a clip holding several jumps is split into a set (`findJumps` in `src/events.ts`, `src/sets.ts`, `src/set.tsx`). The report lists every rep with its takeoff, airtime, and estimated rise, marks the best, and shows the average, the spread, and whether height dropped from the first half of the set to the second (a fatigue cue, needing four or more measured reps). Choose Analyze on any rep to load it into the full report, replay, reach, coaching, and dunk check. Each rep keeps its own checked markers and dunk result when you switch between them, and sets are saved with sessions. In live capture, turn off “Stop recording after landing” to record a set. “Try a sample set of five jumps” on the sample screen loads a synthetic set that tires toward the end.
 
+## Posture and mobility
+
+The Posture and mobility workspace screens standing posture, flexibility, and left and right balance with the camera or an imported video. Each check reads a few seconds of pose tracking, measures angles in the image, and lists what to work on with a cue and a general exercise.
+
+- **Standing posture** (`src/posture.ts`): facing the camera, shoulder, hip, and head tilt, trunk shift, and head off center; from the side, forward head, trunk lean, and hips pushed forward. It needs the person to stand still and refuses the reading if they moved or body points were hidden.
+- **Range of motion** (`src/mobility.ts`): overhead arm raise (shoulder flexion, left against right), bodyweight squat (depth, heel lift, knee caving, weight shift), single-leg squat (knee control, pelvic drop, left against right), and forward bend (hip bend and reach, withheld when the knees bend).
+- **Landing balance** (`src/symmetry.ts`): a "Left and right balance" section in the jump report compares the knees after landing, which foot touches down first, and, with a front-view clip of the same jump, knee caving on each leg. It uses only checked landing markers and clear tracking.
+- **History and export** (`src/history.ts`): results can be saved per athlete in this browser, the screen shows the change from the first saved check, and history downloads as CSV. Any tracked clip, or the frames of a posture check, downloads as a pose data CSV (time, then x, y, and visibility for all 33 landmarks) for analysis in a spreadsheet, Python, or R.
+
+The guide values (`postureGuide`, `mobilityGuide`, `landingGuide`) are rules of thumb for one 2D camera, not validated norms, and the results are screening estimates, not a diagnosis. Tune the values against the team's own recordings, ideally compared with a goniometer or a lab system. Logic tests are in `tests/body-checks.test.ts` and run with `npm test`.
+
 ## Sample library is not in this repository
 The UCF101 BasketballDunk clips and everything derived from them (`dist/dataset/`: videos, thumbnails, pose tracks, index, alignment report) are used only for local training and tuning, so they are excluded by `.gitignore`. To use the library locally, place the clips next to the project and run `scripts/prepare-dataset.py` to rebuild `dist/dataset/`. Without it, live camera and your own clips still work.

@@ -9,6 +9,8 @@ import { measureReach, imperial, inches, feetPerSecond, proportions, type ReachS
 import { buildPlan, planText } from './plan';
 import { SetPanel } from './set';
 import { judgeDunk, sampleRim, rimZones, type DunkResult } from './dunk';
+import { landingBalance } from './symmetry';
+import { BodyResultView } from './posturepanel';
 
 export type Measurement = {key:string;label:string;value:number|null;unit:string;digits:number;reviewed:boolean};
 export function jumpMeasurements(clip: Clip | null): Measurement[] {
@@ -67,11 +69,13 @@ export function measuredDifferences(a: Measurement[], b: Measurement[]) {
 }
 
 const takeoffNames:Record<TakeoffType,string>={unknown:'Not specified',standing:'Standing','one-foot':'Running · one foot','two-foot':'Running · two feet'};
-export function JumpReport({clips,active,onSeek,onReview,takeoffType,onTakeoffType,reachSettings,onReachSettings,sample,markingRim,onMarkRim,onClearRim,onDunk,onSelectJump}:{
+export function JumpReport({clips,active,onSeek,onReview,takeoffType,onTakeoffType,reachSettings,onReachSettings,sample,markingRim,onMarkRim,onClearRim,onDunk,onSelectJump,frontClip=null}:{
   clips:(Clip|null)[];active:number;onSeek:(absoluteTime:number)=>void;onReview:()=>void;
   takeoffType:TakeoffType;onTakeoffType:(type:TakeoffType)=>void;
   reachSettings:ReachSettings;onReachSettings:(settings:ReachSettings)=>void;sample?:boolean;
   markingRim:boolean;onMarkRim:()=>void;onClearRim:()=>void;onDunk:(dunk:DunkResult|null)=>void;onSelectJump:(index:number)=>void;
+  /** The front-view clip of the same attempt, when two cameras are in use. */
+  frontClip?:Clip|null;
 }) {
   const [checking,setChecking]=useState('');
   const [checkNote,setCheckNote]=useState('');
@@ -84,6 +88,7 @@ export function JumpReport({clips,active,onSeek,onReview,takeoffType,onTakeoffTy
   const clip=clips[active];
   const coaching=useMemo(()=>coachJump(clip,takeoffType),[clip,takeoffType]);
   const {reach,reason:reachReason}=useMemo(()=>measureReach(clip,reachSettings),[clip,reachSettings]);
+  const balance=useMemo(()=>landingBalance(clip,frontClip,takeoffType),[clip,frontClip,takeoffType]);
   const plan=useMemo(()=>buildPlan(coaching.findings,takeoffType,reach?.toDunkCm??null),[coaching,takeoffType,reach]);
   const planUrl=useMemo(()=>URL.createObjectURL(new Blob([planText(plan)],{type:'text/plain'})),[plan]);
   useEffect(()=>()=>URL.revokeObjectURL(planUrl),[planUrl]);
@@ -210,6 +215,14 @@ export function JumpReport({clips,active,onSeek,onReview,takeoffType,onTakeoffTy
         <p>{plan.retest}</p><p className="report-method">{plan.caution}</p>
         <a className="save-clip" href={planUrl} download="jump-trace-training-week.txt">Save plan</a>
       </details>}
+      <h3>Left and right balance</h3>
+      {balance.metrics.length || balance.findings.length
+        ? <BodyResultView result={{metrics:balance.metrics,findings:balance.findings,reason:'',pose:null,at:null}}
+            action={finding=>finding.at!=null && !finding.id.startsWith('landing-valgus') ? <button className="plain" onClick={()=>onSeek(finding.at!)}>Replay at {finding.at.toFixed(2)} s</button> : null} />
+        : <p>No landing comparison is available for this clip yet.</p>}
+      {balance.locked.length>0 && <details className="coach-locked"><summary>Get more balance feedback ({balance.locked.length})</summary>
+        <ul>{balance.locked.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
+      <p className="report-method">Left and right compare the athlete’s own legs on landing. A side view sees the near leg best, so a front-view clip of the same jump (two cameras) gives the most reliable knee alignment. Screening estimates only, not an injury assessment.</p>
     </>}
     <h3>Compare attempts</h3>
     {sample ? <p>Add two of your own clips to compare attempts.</p> : !ready ? <p>Add a second side-view clip to compare attempts.</p> : <>

@@ -1,7 +1,7 @@
 // Jump Trace offline support. The app shell is fetched fresh when online and
 // served from cache when offline. The pose tracker and its model are versioned
 // files, so they are cached the first time they load and reused afterwards.
-const SHELL = 'jump-trace-shell-v1';
+const SHELL = 'jump-trace-shell-v2';
 const TRACKER = 'jump-trace-tracker-v1';
 const shellFiles = ['./', './index.html', './app.js', './style.css', './favicon.svg', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 

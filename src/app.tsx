@@ -10,6 +10,8 @@ import { FocusClip } from './focus';
 import { selectJump } from './sets';
 import { defaultRimCm, inches, feetPerSecond } from './reach';
 import { LiveCapture } from './live';
+import { PosturePanel, download } from './posturepanel';
+import { poseCsv } from './history';
 import { approachDip, armRise, kneeBendTime } from './coach';
 import { pairs, frameAt, analyze, demoClip, demoSet, pointFor, targets, visible, type Clip, type Frame, type Target, type TrackingArea } from './tracking';
 
@@ -172,7 +174,7 @@ function SaveClip({ clip }: { clip: { url?: string; name: string } }) {
 }
 
 function App() {
-  const [screen, setScreen] = useState<'live' | 'replay' | 'library' | 'sessions'>(new URLSearchParams(location.search).has('sessions') ? 'sessions' : new URLSearchParams(location.search).has('library') ? 'library' : 'live');
+  const [screen, setScreen] = useState<'live' | 'replay' | 'library' | 'sessions' | 'body'>(new URLSearchParams(location.search).has('sessions') ? 'sessions' : new URLSearchParams(location.search).has('body') ? 'body' : new URLSearchParams(location.search).has('library') ? 'library' : 'live');
   const [sessionMeta,setSessionMeta]=useState<SessionMeta>(()=>defaultSessionMeta());
   const [draftBaseline,setDraftBaseline]=useState<SessionMeta>(sessionMeta);
   const [sessionId,setSessionId]=useState<string|null>(null);
@@ -426,21 +428,22 @@ function App() {
     </div></header>
     <main>
       <div className="intro">
-        <div><h1>{screen === 'live' ? 'Record a jump' : screen === 'library' ? 'Dunk library' : screen === 'sessions' ? 'Saved sessions' : 'Jump comparison'}</h1><p>{screen === 'live' ? 'Watch your motion traced directly on the camera feed.' : screen === 'library' ? 'Prepared clips, saved tracks, and jump event alignment.' : screen === 'sessions' ? 'Keep your recordings and follow an athlete’s progress.' : 'See what changed from the final steps to takeoff and landing.'}</p></div>
+        <div><h1>{screen === 'body' ? 'Posture and mobility' : screen === 'live' ? 'Record a jump' : screen === 'library' ? 'Dunk library' : screen === 'sessions' ? 'Saved sessions' : 'Jump comparison'}</h1><p>{screen === 'body' ? 'Screen standing posture, flexibility, and left and right balance, and follow changes over time.' : screen === 'live' ? 'Watch your motion traced directly on the camera feed.' : screen === 'library' ? 'Prepared clips, saved tracks, and jump event alignment.' : screen === 'sessions' ? 'Keep your recordings and follow an athlete’s progress.' : 'See what changed from the final steps to takeoff and landing.'}</p></div>
         <div className="seg" role="group" aria-label="Workspace">
           <button aria-pressed={screen === 'live'} disabled={sessionSaving || busy !== null || !!marking} onClick={() => {setPlaying(false);setScreen('live');}}>Live camera</button>
           <button aria-pressed={screen === 'replay'} disabled={sessionSaving || capturing || busy !== null || !!marking} onClick={() => setScreen('replay')}>Compare clips</button>
           <button aria-pressed={screen === 'sessions'} disabled={capturing||busy!==null||!!marking||sessionSaving} onClick={()=>{setPlaying(false);setScreen('sessions');}}>Sessions</button>
           <button aria-pressed={screen === 'library'} disabled={sessionSaving || capturing || busy !== null || !!marking} onClick={()=>{setPlaying(false);setScreen('library');}}>Dunk library</button>
+          <button aria-pressed={screen === 'body'} disabled={sessionSaving || capturing || busy !== null || !!marking} onClick={()=>{setPlaying(false);setScreen('body');}}>Posture and mobility</button>
         </div>
       </div>
       {error && (screen === 'library' || screen === 'sessions') && <p role="alert" className="error">{error}</p>}
-      {hasSessionClips && screen!=='sessions' && <div className="session-bar">
+      {hasSessionClips && screen!=='sessions' && screen!=='body' && <div className="session-bar">
         <span>{sessionId?sessionMeta.athlete+' · '+(sessionDirty?'Unsaved changes':'Saved in this browser'):'Keep this comparison as a saved session'}</span>
         <button disabled={sessionSaving||busy!==null||!!marking||capturing} onClick={()=>{setPlaying(false);setScreen('sessions');}}>{sessionId?'Session details':'Save session'}</button>
       </div>}
       {busy !== null && <p className="library-loading" role="status">{status}</p>}
-      {screen === 'live' ? <LiveCapture initialSlot={!demo && clips[0] && !clips[1] ? 1 : 0} onRecordingChange={setCapturing} onSave={(file, slot, duration) => {setCapturing(false);void importClip(file, slot, duration);}} /> : screen === 'sessions' ? <Sessions meta={sessionMeta} onMeta={setSessionMeta} onSave={()=>void persistSession()}
+      {screen === 'body' ? <PosturePanel /> : screen === 'live' ? <LiveCapture initialSlot={!demo && clips[0] && !clips[1] ? 1 : 0} onRecordingChange={setCapturing} onSave={(file, slot, duration) => {setCapturing(false);void importClip(file, slot, duration);}} /> : screen === 'sessions' ? <Sessions meta={sessionMeta} onMeta={setSessionMeta} onSave={()=>void persistSession()}
         onOpen={id=>void openSession(id)} onNew={newSession} onDeleted={id=>{
           if(id===sessionId){setSessionId(null);setSessionRevision(0);setSavedSnapshot(null);history.replaceState(null,'','?sessions=1');}
         }} hasClips={hasSessionClips} saving={sessionSaving||busy!==null}
@@ -491,7 +494,7 @@ function App() {
             <label><input type="checkbox" checked={fullPath} disabled={!trail} onChange={event => setFullPath(event.target.checked)} /> Full path</label>
 
           </div>
-          <JumpReport onSelectJump={index=>{const clip=clips[active];if(clip){const next=[...clips];next[active]=selectJump(clip,index);setClips(next);setPlaying(false);setTime(0);}}} onDunk={dunk=>{const clip=clips[active];if(clip){const next=[...clips];next[active]={...clip,dunk};setClips(next);}}} markingRim={markingRim} onMarkRim={()=>{setPlaying(false);setMarkingRim(!markingRim);if(!markingRim)document.getElementById('replay-title')?.scrollIntoView({behavior:'smooth',block:'start'});}} onClearRim={()=>setRim(null)} sample={demo} reachSettings={{heightCm:sessionMeta.heightCm??null,rimCm:sessionMeta.rimCm??defaultRimCm,standingReachCm:sessionMeta.standingReachCm??null}} onReachSettings={settings=>{setSessionMeta(meta=>({...meta,...settings}));if(!sessionMeta.testData){try{localStorage.setItem('jump-trace-athlete',JSON.stringify(settings));}catch{/* Settings still apply to this session. */}}}} clips={clips.slice(0,2)} active={active} takeoffType={sessionMeta.takeoffType} onTakeoffType={type=>setSessionMeta(meta=>({...meta,takeoffType:type}))} onSeek={absoluteTime=>{
+          <JumpReport onSelectJump={index=>{const clip=clips[active];if(clip){const next=[...clips];next[active]=selectJump(clip,index);setClips(next);setPlaying(false);setTime(0);}}} onDunk={dunk=>{const clip=clips[active];if(clip){const next=[...clips];next[active]={...clip,dunk};setClips(next);}}} markingRim={markingRim} onMarkRim={()=>{setPlaying(false);setMarkingRim(!markingRim);if(!markingRim)document.getElementById('replay-title')?.scrollIntoView({behavior:'smooth',block:'start'});}} onClearRim={()=>setRim(null)} sample={demo} reachSettings={{heightCm:sessionMeta.heightCm??null,rimCm:sessionMeta.rimCm??defaultRimCm,standingReachCm:sessionMeta.standingReachCm??null}} onReachSettings={settings=>{setSessionMeta(meta=>({...meta,...settings}));if(!sessionMeta.testData){try{localStorage.setItem('jump-trace-athlete',JSON.stringify(settings));}catch{/* Settings still apply to this session. */}}}} clips={clips.slice(0,2)} frontClip={mode===2?clips[2+active]??null:null} active={active} takeoffType={sessionMeta.takeoffType} onTakeoffType={type=>setSessionMeta(meta=>({...meta,takeoffType:type}))} onSeek={absoluteTime=>{
             const clip=clips[active];
             if(clip){setPlaying(false);setTime(absoluteTime-takeoffFor(clip));}
           }} onReview={()=>{
@@ -527,7 +530,7 @@ function App() {
                   </label>
                   {source?.url && <><span className="filename" title={source.name}>{source.name}</span><button className="plain markers" disabled={sessionSaving || busy !== null || !!marking} onClick={() => {
                     setPlaying(false);setError('');setMarkTime(source.takeoff);setEditing(slot);
-                  }}>{source.confirmed === false ? 'Mark jump events' : 'Edit jump events'}</button> <SaveClip clip={source} /></>}
+                  }}>{source.confirmed === false ? 'Mark jump events' : 'Edit jump events'}</button> <SaveClip clip={source} />{source.frames.length>0 && <button className="plain" onClick={()=>download(source.name.replace(/\.[^.]+$/,'')+'-pose.csv',poseCsv(source))}>Pose data (CSV)</button>}</>}
                   {busy === slot && <p role="status" className="status">{status}</p>}
                 </div>;
               })}
